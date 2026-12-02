@@ -1,34 +1,17 @@
-const fs = require('fs');
-const path = require('path');
 const { FusesPlugin } = require('@electron-forge/plugin-fuses');
 const { FuseV1Options, FuseVersion } = require('@electron/fuses');
-const rcedit = require('rcedit');
+const MakerAppImage = require('@pengx17/electron-forge-maker-appimage').default;
 const pkg = require('./package.json');
-
-const writeCopyright = async (config, packageResult) => {
-  const exePath = path.join(packageResult.outputPaths[0], `${pkg.name}.exe`)
-  await rcedit(exePath, {
-    'version-string': {
-      LegalCopyright: pkg.copyright || 'Copyright (c) 2026 default'
-    }
-  });
-};
 
 module.exports = {
   packagerConfig: {
     executableName: pkg.name,
     asar: true,
-    icon: "src/main.ico",
+    icon: "public/img/favicon/favicon.ico",
+    appCopyright: pkg.copyright || 'Copyright (c) 2026 default',
     extraResource: [
       "src/renderer/locales"
     ],
-    executableName: pkg.name,
-  },
-  hooks: {
-    postPackage: async (config, packageResult) => {
-      if (process.platform === "win32")
-        await writeCopyright(config, packageResult);
-    },
   },
   rebuildConfig: {},
   makers: [
@@ -39,21 +22,20 @@ module.exports = {
         iconUrl: 'https://www.electronjs.org/assets/img/favicon.ico',
 
         // The ICO file to use as the icon for the generated Setup.exe
-        setupIcon: 'src/setup.ico'
+        setupIcon: 'public/img/favicon/favicon.ico'
       },
     },
-    {
-      name: '@pengx17/electron-forge-maker-appimage',
-      config: {
+    new MakerAppImage(
+      {
         icons: [
           {
-            file: "src/renderer/assets/icon.png",
+            file: "public/img/favicon/icon.png",
             size: 128,
           },
         ],
       },
-      platforms: ['linux'],
-    },
+      ['linux'],
+    ),
     {
       name: '@electron-forge/maker-deb',
       config: {

@@ -1,14 +1,16 @@
-import { isDeepStrictEqual } from 'node:util';
+import path from 'node:path';
 import process from 'node:process';
+
 import Store from 'electron-store';
-import preset from './preset.js';
+
 import env from '../utils/env.js';
+import preset from './preset.js';
 
 class Settings extends Store {
-    constructor(options={}) {
+    constructor(options = {}) {
         options = {
-            name: 'settings',
             defaults: { settings: preset.settings },
+            name: 'settings',
             ...options,
         };
 
@@ -21,7 +23,7 @@ class Settings extends Store {
         this.userData = undefined;
     }
 
-    getAll(defaultValue={}) {
+    getAll(defaultValue = {}) {
         const data = this.store;
         if (Object.keys(data).length === 0) {
             return defaultValue;
@@ -29,47 +31,29 @@ class Settings extends Store {
         return data;
     }
 
-    setAll(data, userData={}) {
+    setAll(data, userData = {}) {
         this.userData = userData;
-        this.store = data;
+        try {
+            this.store = data;
+        } finally {
+            this.userData = undefined;
+        }
     }
 
-    // Override Conf's set method
-    set(key, value, userData={}) {
+    set(key, value, userData = {}) {
         this.userData = userData;
-        return super.set(key, value);
+        try {
+            return super.set(key, value);
+        } finally {
+            this.userData = undefined;
+        }
     }
 
-    // Override Conf's setter/getter method
-    set store(value) {
-        this._ensureDirectory();
-        this._validate(value);
-        this._write(value);
-        this.events.dispatchEvent(new CustomEvent('change', { detail: this.userData || {} }));
-        this.userData = undefined;
+    onDidChange(key, callback) {
+        return super.onDidChange(key, (newValue, oldValue) => {
+            callback.call(this, newValue, oldValue, this.userData || {});
+        });
     }
-    get store() {
-        return super.store;
-    }
-
-    // Override Conf's _handleChange method
-    _handleChange(getter, callback) {
-        let currentValue = getter();
-        const onChange = (event) => {
-            const oldValue = currentValue;
-            const newValue = getter();
-            if (isDeepStrictEqual(newValue, oldValue)) {
-                return;
-            }
-            currentValue = newValue;
-            callback.call(this, newValue, oldValue, event?.detail);
-        };
-        this.events.addEventListener('change', onChange);
-        return () => {
-            this.events.removeEventListener('change', onChange);
-        };
-    }
-};
-
+}
 
 export default new Settings();

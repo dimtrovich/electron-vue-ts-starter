@@ -1,19 +1,18 @@
 /**
  * This file is adapted from electron-window-state (https://github.com/mawie81/electron-window-state)
  * Original license: MIT License
- * Original copyright: 
+ * Original copyright:
  * - Copyright (c) 2015 Jakub Szwacz
  * - Copyright (c) Marcel Wiehle <marcel@wiehle.me> (http://marcel.wiehle.me)
- * 
+ *
  * Modifications made for This Project:
  * - Adapted the API interface for compatibility
- * 
+ *
  */
 
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
 import electron from 'electron';
-import jsonfile from 'jsonfile';
-import mkdirp from 'mkdirp';
 
 export default function (options) {
   const app = electron.app || electron.remote.app;
@@ -116,8 +115,8 @@ export default function (options) {
 
     // Save state
     try {
-      mkdirp.sync(path.dirname(fullStoreFileName));
-      jsonfile.writeFileSync(fullStoreFileName, state);
+      fs.mkdirSync(path.dirname(fullStoreFileName), { recursive: true });
+      fs.writeFileSync(fullStoreFileName, JSON.stringify(state));
     } catch (err) {
       // Don't care
     }
@@ -166,7 +165,7 @@ export default function (options) {
 
   // Load previous state
   try {
-    state = jsonfile.readFileSync(fullStoreFileName);
+    state = JSON.parse(fs.readFileSync(fullStoreFileName, 'utf8'));
   } catch (err) {
     // Don't care
   }

@@ -1,16 +1,16 @@
-import { app, session, BrowserWindow } from 'electron';
-import os from 'node:os';
+import { app, BrowserWindow, session } from 'electron';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
-import initIPC from './ipc';
-import settings from '../shared/store/settings'
+
 import cache from '../shared/store/cache'
-import windowStateKeeper from './window-state.js';
-import updater from './updater.js';
 import { getPackage } from '../shared/utils/package.js';
+import initIPC from './ipc';
 import { logger } from './logger.js';
 import NativeDialog from './ndialog.js';
+import updater from './updater.js';
+import windowStateKeeper from './window-state.js';
 
 const gotTheLock = app.requestSingleInstanceLock();
 
@@ -26,18 +26,18 @@ if (started || !gotTheLock) {
 
 const pkg = getPackage();
 const createWindow = () => {
-  // Load the previous state with fallback to defaults
-  let mainWindowState = windowStateKeeper({
-    defaultWidth: 800,
-    defaultHeight: 600
-  });
+  	// Load the previous state with fallback to defaults
+  	const mainWindowState = windowStateKeeper({
+	  	defaultHeight: 600,
+    	defaultWidth: 800,
+  	});
 
-  const createOptions = {
-    show: true,
-    frame: false,
-    resizable: true,
-    transparent: false,
-  };
+  	const createOptions = {
+		frame: false,
+		resizable: true,
+    	show: true,
+    	transparent: false,
+  	};
 
   // Create the browser window.
   const mainWindow = new BrowserWindow({
@@ -57,7 +57,7 @@ const createWindow = () => {
       nodeIntegration: false,
       contextIsolation: true,
       webSecurity: true,
-      preload: path.join(__dirname, 'preload.js')
+      preload: path.join(__dirname, 'preload.cjs')
     }
   });
 
@@ -181,7 +181,7 @@ const createWindow = () => {
     // https://www.electronjs.org/zh/docs/latest/tutorial/devtools-extension
     const devtools = path.resolve('plugin/vue.js-devtools/7.7.0_0');
     if (fs.existsSync(devtools))
-      session.defaultSession.loadExtension(devtools);
+      session.defaultSession.extensions.loadExtension(devtools);
   }
 };
 
@@ -250,7 +250,7 @@ cache.set('shared', {
 // Initialize the auto updater in production mode, otherwise it will throw an error
 // when trying to check for updates in development mode.
 if (process.env.NODE_ENV !== 'development') {
-  // recommend: 
+  // recommend:
   // `${pkg.urls.update}/${process.platform}/${process.arch}/${app.getVersion()}`
   updater.init(`${pkg.urls.update}/${process.platform}/${process.arch}`, {});
   updater.start();
